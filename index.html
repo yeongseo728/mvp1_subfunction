@@ -1061,6 +1061,11 @@
   .reg-entry:active{transform:scale(.97)}
   .reg-entry span{flex:1}
   .reg-entry svg{flex:none;width:18px;height:18px}
+  .reg-entry + .reg-entry{margin-top:8px}
+  .word-entry b{display:block;font-weight:600;line-height:22px}
+  .word-entry small{display:block;font-size:13px;font-weight:400;line-height:19px;color:var(--ds-text-secondary)}
+  .sec-d{margin:-6px 4px 10px;font-size:14px;line-height:21px;color:#5B6475}
+  .lk-hint{padding:8px 0 0;color:var(--ds-text-secondary)}
   .reg-doc{margin-top:14px;padding:14px 12px;border:1px solid var(--ds-gray-300,#C9CED8);border-radius:6px;background:#FCFCFA;font-size:12px;line-height:17px;color:#333}
   .reg-doc .rd-h{text-align:center;font-size:14px;font-weight:600;letter-spacing:-.2px}
   .reg-doc .rd-s{margin-top:2px;text-align:center;font-size:11px;color:#777}
@@ -1546,6 +1551,11 @@
       <section class="view" id="pg" aria-label="계약 준비 가이드">
         <div class="nav"><button type="button" class="back" data-back aria-label="뒤로"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>뒤로</button><span class="title">계약 준비 가이드</span><span></span></div>
         <div class="scroll" id="pg-body"></div>
+      </section>
+
+      <section class="view" id="pw" aria-label="어려운 말 풀이">
+        <div class="nav"><button type="button" class="back" data-back aria-label="뒤로"><svg width="12" height="20" viewBox="0 0 12 20"><path d="M10 2L2 10l8 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>뒤로</button><span class="title">어려운 말 풀이</span><span></span></div>
+        <div class="scroll" id="pw-body"></div>
       </section>
 
       <!-- 계약 케어 C단계 (2026-11-28): 방 사진 · 서류 보관함 -->
@@ -2235,7 +2245,8 @@ Q.forEach((q,i)=>{ q.id = 'q' + (i + 1); q.n = i + 1; });
 const BY_ID = Object.fromEntries(Q.map(q=>[q.id, q]));
 const SECTIONS = [...new Set(Q.map(q=>q.cat))];
 // 2026-11-25: 목록·만나기 전 질문은 집 진행 단계와 같은 두 묶음으로 보여 줘요 (예전 5묶음 이름은 q.cat에 남아 있어요)
-const STEP_SECS = [['안전한 집인지 확인하기', q=>q.n <= 9], ['안전한 계약인지 확인하기', q=>q.n > 9]];
+const STEP_SECS = [['안전한 집인지 확인하기', q=>q.n <= 9, '집주인·중개사가 맞는지, 집에 빚이나 밀린 세금이 있는지 볼 때'],
+  ['안전한 계약인지 확인하기', q=>q.n > 9, '보증금이 시세에 맞는지, 특약·입금 계좌·중개보수를 정할 때']];
 const stepShort = q => q.n <= 9 ? '안전한 집' : '안전한 계약';
 
 const TIPS = {
@@ -2332,7 +2343,7 @@ const state = {sel: nextOpen()};
 /* ---------- ① 질문 목록 ---------- */
 function buildList(){
   $('list').innerHTML = STEP_SECS.map((s,i)=>
-    '<div class="grp" data-sec><div class="card-t">' + s[0] + '<small></small></div><div class="card">' +
+    '<div class="grp" data-sec><div class="card-t">' + s[0] + '<small></small></div><p class="sec-d">' + s[2] + '</p><div class="card">' +
     Q.filter(s[1]).map(q=>
       '<div class="item" data-id="' + q.id + '" role="button" tabindex="0"><span class="ck"></span><div class="txt"><p class="qt"></p><p class="tg"></p></div></div>'
     ).join('') + '</div></div>'
@@ -2477,7 +2488,8 @@ function renderAnswer(){
   $('a-rent').hidden = q.id !== 'q12';
   $('a-rent').innerHTML = q.id === 'q12' ? '<button type="button" class="rent-entry" data-rent><span class="re-ic">' + RENT_ICON + '</span><span class="re-t"><b>동네 시세 확인해 보기</b><span>서울 구·동별 최근 3달 실제 거래</span></span></button>' : '';
   // 등기부로 확인하는 질문에는 「등기부 어디를 보나요?」 (2026-11-25)
-  $('a-reg').innerHTML = REG_FOCUS[q.id] ? '<button type="button" class="reg-entry" data-reg="' + q.id + '">' + REG_ICON + '<span>등기부등본 어디를 보나요?</span>' + ARROW + '</button>' : '';
+  $('a-reg').innerHTML = (REG_FOCUS[q.id] ? '<button type="button" class="reg-entry" data-reg="' + q.id + '">' + REG_ICON + '<span>등기부등본 어디를 보나요?</span>' + ARROW + '</button>' : '') +
+    (WORD_Q[q.id] ? '<button type="button" class="reg-entry word-entry" data-go-words>' + BOOK_ICON + '<span><b>어려운 말 풀이 보기</b><small>' + WORD_Q[q.id] + '</small></span>' + ARROW + '</button>' : '');
   $('a-ans').value = a.memo;
   $('a-memo-box').hidden = !a.memo; $('a-memo-open').hidden = !!a.memo;
   $('a-src-box').hidden = true; $('a-src-open').setAttribute('aria-expanded', 'false'); $('a-src-open').querySelector('b').textContent = '바꾸기';
@@ -2603,6 +2615,7 @@ function renderLookup(){
       '<input id="lk-no" class="lk-in" type="text" autocomplete="off" maxlength="30" placeholder="등록증에 적힌 번호" value="' + esc(lk.no) + '">' +
       '<label class="lk-l" for="lk-of">상호 <span class="opt-tag">등록번호를 모를 때</span></label>' +
       '<input id="lk-of" class="lk-in" type="text" autocomplete="off" maxlength="50" placeholder="간판·등록증에 적힌 이름" value="' + esc(lk.office) + '">' +
+      '<p class="fh lk-hint">등록번호는 사무소 벽에 걸린 등록증에 있어요. 모르면 비워 두고, 상호는 \'부동산\' 같은 말을 빼고 앞 두세 글자만 적어도 돼요.</p>' +
       '<p class="lk-send">조회하기를 누르면 고른 구, 등록번호, 상호만 국가공간정보포털(브이월드)로 보내요. 조회 결과는 저장하지 않아요.</p>' +
       '<button type="button" class="ai-btn fill" id="lk-go">조회하기</button>' +
       '<div id="lk-out"></div>' +
@@ -3762,8 +3775,8 @@ document.addEventListener('click', e=>{
 });
 
 /* ---------- 화면 전환 (휴대폰 뒤로 가기와 연결) ---------- */
-const ORDER = ['p0','pc','pb','ps','pd','pg','pph','pdc','pout','pf','pv','p1','pz','pa','p2','pr','p3'];
-const DEPTH = {p0:0, pc:0, pb:0, ps:0, pd:1, pg:1, pph:1, pdc:1, pout:1, pf:1, pv:2, p1:1, pz:2, pa:2, pr:2, p2:2, p3:3};
+const ORDER = ['p0','pc','pb','ps','pd','pg','pph','pdc','pout','pf','pv','p1','pz','pa','p2','pr','pw','p3'];
+const DEPTH = {p0:0, pc:0, pb:0, ps:0, pd:1, pg:1, pph:1, pdc:1, pout:1, pf:1, pv:2, p1:1, pz:2, pa:2, pr:2, p2:2, pw:3, p3:3};
 let depth = 0, trail = [], wantTab = null; // trail[i] = 깊이 i+1에 쌓인 화면
 // 결과를 본 질문 이름. 뒤로 가기로 목록에 오면 "확인 완료!" 안내를 한 번 띄우고 지워요
 let doneTag = null, wantList = false;
@@ -3802,6 +3815,7 @@ function paint(id){
   if(id === 'p0' || id === 'pd') renderStart();
   if(id === 'pf') renderFind();
   if(id === 'pg') renderGuide();
+  if(id === 'pw') renderWords();
   if(id === 'pz') renderFinal();
   if(id === 'pv') renderVisit();
   if(id === 'pa') renderTalk();
@@ -5094,6 +5108,7 @@ const WORDS = [
   ['등기부등본', '집의 주인과 그 집에 걸린 빚(근저당 등)이 적힌 공식 기록이에요.'],
   ['근저당 · 채권최고액', '집주인이 집을 담보로 돈을 빌린 기록이에요. 채권최고액은 경매 때 돈을 빌려준 쪽(은행 등)이 먼저 가져갈 수 있는 최대 금액이에요.'],
   ['선순위 보증금', '나보다 먼저 이 건물에 들어와 사는 세입자들의 보증금이에요. 경매 때 나보다 먼저 받아요.'],
+  ['내 앞 순서', '경매 때 내 보증금보다 먼저 받아 가는 돈이에요. 등기부의 근저당 채권최고액과 나보다 먼저 들어온 세입자 보증금을 더한 금액이에요.'],
   ['최우선변제 (소액임차인)', '서울은 보증금이 1억 6,500만 원 이하면 5,500만 원까지 근저당보다 먼저 돌려받아요(집값의 절반까지).'],
   ['전입신고', '이 집으로 이사했다고 신고하는 거예요. 입주와 전입신고를 마치면 다음 날 0시부터 집주인이 바뀌어도 계속 살 수 있는 권리(대항력)가 생겨요.'],
   ['확정일자', '계약서에 받는 날짜 도장이에요. 입주·전입신고와 함께 갖추면 경매 때 순서대로 보증금을 받을 수 있어요(우선변제권).'],
@@ -5108,13 +5123,14 @@ const GLOSS = {
   '집주인 신분증':'등기부 주인과 같은 사람인지', '위임장·인감증명서':'대리인이 나올 때', '납세증명서':'밀린 세금이 없는지',
   '중개사 공제증서':'중개사 손해배상 보증', '계약서 특약 3가지':'말로 한 약속은 계약서에', '집주인 명의 계좌':'집주인 본인 계좌로만',
   '등기부 다시 떼기':'잔금 전 새 근저당 확인', '전입신고와 확정일자':'이사한 날 주민센터에서', '중개보수 영수증':'한도 안인지, 영수증 받기',
-  '근저당 · 채권최고액':'집을 담보로 한 대출 기록', '선순위 보증금':'나보다 먼저 들어온 세입자 보증금', '최우선변제 (소액임차인)':'소액 보증금 먼저 돌려받기',
+  '근저당 · 채권최고액':'집을 담보로 한 대출 기록', '선순위 보증금':'나보다 먼저 들어온 세입자 보증금', '내 앞 순서':'내 보증금보다 먼저 받아 가는 돈', '최우선변제 (소액임차인)':'소액 보증금 먼저 돌려받기',
   '전입신고':'이사했다고 신고하기', '확정일자':'계약서에 받는 공식 날짜', '공제증서':'중개사 손해배상 보증', '특약':'계약서에 따로 적는 약속'
 };
+// 2026-11-25: 이름과 짧은 풀이만 보이고, 누르면 설명·질문·사이트가 펼쳐져요
+const fold = (name, body) => '<details class="g-item g-fold"><summary><b>' + name + '</b><span>' + (GLOSS[name] || '') + '</span></summary>' + body + '</details>';
+const wordsCard = () => '<div class="card">' + WORDS.map(w=>fold(w[0], '<p>' + w[1] + '</p>')).join('') + '</div>';
 function renderGuide(){
   const has = !blankHouse(house);
-  // 2026-11-25: 이름과 짧은 풀이만 보이고, 누르면 설명·질문·사이트가 펼쳐져요
-  const fold = (name, body) => '<details class="g-item g-fold"><summary><b>' + name + '</b><span>' + (GLOSS[name] || '') + '</span></summary>' + body + '</details>';
   $('pg-body').innerHTML = '<div class="large"><h1>계약 준비 가이드</h1></div>' +
     '<button type="button" class="guide-entry" data-go-prep><div><b>사기 예방 질문 · 수법</b><span>더 물어볼 것과 조심할 수법</span></div>' + ARROW + '</button>' +
     GUIDE.map((g,i)=>'<div class="grp"><div class="card-t">' + (i + 1) + '. ' + g[0] + '</div><div class="card">' + g[1].map(x=>
@@ -5122,10 +5138,16 @@ function renderGuide(){
       (x[2].length || x[3] ? '<div class="g-q">' + x[2].map(id=>{ const ok = has && seen(id); return '<button type="button" class="g-chip' + (ok ? ' ok' : '') + '" data-goq="' + id + '">' + BY_ID[id].n + '번 ' + (ok ? '확인함' : '답하기') + '</button>'; }).join('') +
       (x[0].indexOf('등기부') === 0 ? '<button type="button" class="g-chip" data-reg="' + (x[0] === '등기부등본' ? 'q2all' : 'q14') + '">어디를 보나요</button>' : '') +
       (x[3] ? '<a class="g-chip site" href="' + HELP[x[3]].web + '" target="_blank" rel="noopener">' + ({iros:'인터넷등기소', gov24:'정부24', hug:'HUG'})[x[3]] + ' 열기</a>' : '') + '</div>' : ''))).join('') + '</div></div>').join('') +
-    '<div class="grp"><div class="card-t">어려운 말 풀이</div><div class="card">' + WORDS.map(w=>fold(w[0], '<p>' + w[1] + '</p>')).join('') + '</div></div>' +
+    '<div class="grp"><div class="card-t">어려운 말 풀이</div>' + wordsCard() + '</div>' +
     '<p class="note">참고용 안내이며 법률 자문이 아니에요.</p>';
 }
 document.addEventListener('click', e=>{ if(e.target.closest('[data-go-guide]')) go('pg'); });
+// 어려운 말 풀이 화면 (2026-12-09 사용성 테스트 정리표 C: 질문·결과의 법률 용어를 이해하지 못함 → 답 고르기에서 바로 열어요)
+function renderWords(){
+  $('pw-body').innerHTML = '<div class="large"><h1>어려운 말 풀이</h1></div><div class="grp">' + wordsCard() + '</div>' +
+    '<p class="note">참고용 안내이며 법률 자문이 아니에요.</p>';
+}
+document.addEventListener('click', e=>{ if(e.target.closest('[data-go-words]')) go('pw'); });
 $('pg').addEventListener('click', e=>{
   if(e.target.closest('[data-go-prep]')) return go('pv');
   const g = e.target.closest('[data-goq]'); if(!g) return;
@@ -5134,6 +5156,9 @@ $('pg').addEventListener('click', e=>{
 
 // ---------- 등기부등본 어디를 보나요 (2026-11-25 사용자와 정함) ----------
 // 그린 예시 등기부(가짜 주소·이름 ○○○)에 질문과 관련된 곳을 표시해요. 서류를 받거나 보내지 않아요. 설명은 앱 질문·판단기준.md에 있는 내용만 써요.
+// 답 고르기 화면에서 「어려운 말 풀이」를 바로 여는 질문 (2026-12-09)
+const WORD_Q = {q5:'근저당·채권최고액·최우선변제·내 앞 순서 등'};
+const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2z"/><path d="M12 6.5v14"/></svg>';
 const REG_FOCUS = {q2:['pyo','gap'], q3:['gap'], q5:['eul'], q14:['eul'], q2all:['pyo','gap','eul']};
 const REG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
 const REG_TIPS = [
